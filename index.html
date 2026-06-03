@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sainik Inter College Portal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase Version 8 CDNs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background 0.4s ease, background-image 0.4s ease;
+        }
+        .premium-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .premium-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+        }
+    </style>
+</head>
+<body id="siteBg" class="bg-slate-50 text-slate-800 min-h-screen relative">
+
+    <!-- ======================================================== -->
+    <!-- 🚨 MULTI-ALERT POP-UP SYSTEM 🚨 -->
+    <!-- ======================================================== -->
+    <div id="popupModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 transform scale-95 transition-transform duration-300 relative">
+            <button onclick="closePopup()" class="absolute top-3 right-3 bg-slate-900/70 hover:bg-slate-900 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition z-10 shadow">✕</button>
+            <div class="p-5">
+                <h3 id="popupTitle" class="text-base md:text-lg font-bold text-slate-900 mb-3 pr-6 truncate border-b pb-2 text-center text-indigo-600">Important Notice</h3>
+                <a id="popupLink" href="#" target="_blank" class="block group relative overflow-hidden rounded-xl border bg-slate-50">
+                    <img id="popupImg" src="" class="w-full h-64 object-cover group-hover:scale-102 transition duration-300" onerror="this.src='https://placehold.co/600x400?text=Sainik+Inter+College'">
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 📋 DYNAMIC FORM OVERLAY/MODAL (OPENS FROM LINK) 📋 -->
+    <!-- ======================================================== -->
+    <div id="formModalOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 p-6 relative">
+            <button onclick="closeFormModal()" class="absolute top-4 right-4 bg-slate-100 hover:bg-slate-200 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition">✕</button>
+            
+            <h2 id="displayFormTitle" class="text-xl font-bold text-slate-900 mb-2 text-center">Application Form</h2>
+            <p class="text-xs text-slate-400 text-center mb-6">Please fill in all the required details carefully.</p>
+            
+            <form id="dynamicUserForm" onsubmit="submitUserForm(event)" class="space-y-4">
+                <div id="userFormFieldsContainer" class="space-y-4">
+                    <!-- Fields will generate dynamically here via JS -->
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition shadow-md text-sm mt-6">📄 Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- 🟢 1. USER PANEL (ALL ENGLISH) -->
+    <!-- ======================================================== -->
+    <div id="userPanel">
+        <div id="marqueeSection" class="bg-indigo-600 text-white py-2.5 font-medium text-xs md:text-sm tracking-wide shadow-sm">
+            <marquee id="marqueeText" behavior="scroll" direction="left" scrollamount="5">Loading updates...</marquee>
+        </div>
+
+        <div class="max-w-5xl mx-auto px-4 py-8">
+            <header class="text-center my-8 pb-8 border-b border-slate-200">
+                <h1 id="mainHeading" class="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">Loading Portal...</h1>
+                <div class="w-16 h-1 bg-indigo-600 mx-auto mt-4 rounded-full"></div>
+            </header>
+
+            <!-- 🔍 CLEAN & CLASSIC SEARCH BAR (PREVIOUS STYLE) -->
+            <div class="max-w-xl mx-auto mb-10">
+                <div class="relative bg-white border border-slate-300 rounded-full shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 overflow-hidden transition">
+                    <input type="text" id="searchBar" class="w-full pl-6 pr-12 py-3 text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none text-sm md:text-base" placeholder="Search notices, links, or photos...">
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    </div>
+                </div>
+            </div>
+
+            <main class="space-y-10">
+                
+                <!-- Notice Board Section -->
+                <section id="noticeSection" class="premium-card rounded-2xl p-6 border-l-4 border-l-rose-500">
+                    <div class="flex items-center space-x-2.5 mb-3 border-b border-slate-100 pb-3">
+                        <span class="flex h-2.5 w-2.5 relative">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+                        </span>
+                        <h2 class="text-lg font-bold text-slate-900 tracking-wide">Important Notice Board</h2>
+                    </div>
+                    <p id="noticeContent" class="text-slate-600 whitespace-pre-line leading-relaxed text-base">Loading information...</p>
+                </section>
+
+                <!-- Useful Links Section (Dynamic Form will insert itself here) -->
+                <section id="linksSection">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="h-5 w-1 bg-indigo-600 rounded"></div>
+                        <h2 class="text-xl font-bold text-slate-900 tracking-tight">Important Useful Links</h2>
+                    </div>
+                    <div id="linksContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </section>
+
+                <!-- Photo Gallery Section -->
+                <section id="gallerySection">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="h-5 w-1 bg-emerald-500 rounded"></div>
+                        <h2 class="text-xl font-bold text-slate-900 tracking-tight">Photo Gallery</h2>
+                    </div>
+                    <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5"></div>
+                </section>
+            </main>
+        </div>
+
+        <footer class="text-center py-12 mt-16 border-t border-slate-200 text-xs font-medium text-slate-400 tracking-wider">
+            &copy; 2026 Sainik Inter College Portal. All Rights Reserved.
+        </footer>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- 🔴 2. ADMIN PANEL (ADVANCED CONTROLLER ROOM) -->
+    <!-- ======================================================== -->
+    <div id="adminPanel" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 overflow-y-auto p-4 md:p-8">
+        <div class="max-w-5xl mx-auto bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-2xl my-4">
+            
+            <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg font-bold text-xl">⚙️</span>
+                    <h2 class="text-xl font-bold text-slate-900">Website Admin Console (Dynamic Form Builder)</h2>
+                </div>
+                <button onclick="closeAdminPanel()" class="bg-slate-800 text-white px-4 py-2 rounded-xl hover:bg-slate-700 text-xs font-semibold transition shadow-sm">↩ View User Panel</button>
+            </div>
+
+            <div class="space-y-8">
+                
+                <!-- Advanced Dynamic Form Builder Box -->
+                <div class="bg-indigo-50 border border-indigo-100 p-5 rounded-2xl">
+                    <h3 class="text-sm font-bold text-indigo-900 uppercase tracking-wide mb-3 flex justify-between items-center">
+                        <span>📋 Dynamic Form Builder Settings</span>
+                        <button onclick="deleteEntireFormSystem()" class="bg-rose-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl hover:bg-rose-700 transition">🗑️ Delete Form & All Saved Data</button>
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Setup Area -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Form Main Title:</label>
+                                <input type="text" id="formTitleInput" class="w-full p-2.5 border rounded-xl bg-white text-xs" placeholder="e.g., Scholarship Form 2026">
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="block text-[11px] font-bold text-slate-600">Configure Form Fields:</label>
+                                <div id="adminFormFieldsList" class="space-y-2">
+                                    <!-- Dynamic elements inserted by JS -->
+                                </div>
+                                <button onclick="addFieldRow('', 'text')" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold flex items-center gap-1 mt-1">
+                                    ➕ Add Another Form Field Box
+                                </button>
+                            </div>
+
+                            <button onclick="saveAdvancedFormStructure()" class="w-full bg-indigo-600 text-white text-xs font-bold py-2.5 rounded-xl hover:bg-indigo-700 transition shadow">
+                                🚀 Publish Form To Links Section
+                            </button>
+                        </div>
+
+                        <!-- Responses Live Data Viewer -->
+                        <div class="lg:col-span-7 border-t lg:border-t-0 lg:border-l border-slate-200 pt-4 lg:pt-0 lg:pl-6 flex flex-col overflow-hidden">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">📥 Received Form Submissions (Live Database):</h4>
+                            <div class="overflow-x-auto border rounded-xl bg-white max-h-80 shadow-inner">
+                                <table class="w-full text-left text-[11px] border-collapse" id="responsesTable">
+                                    <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold sticky top-0">
+                                        <tr id="responsesTableHead">
+                                            <th class="p-2">No Active Form Data</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="responsesTableBody" class="divide-y divide-slate-100 text-slate-600">
+                                        <tr><td class="p-3 text-center text-slate-400">No submission records loaded.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alert System Box -->
+                <div class="bg-rose-50 border border-rose-100 p-5 rounded-2xl">
+                    <h3 class="text-sm font-bold text-rose-900 uppercase tracking-wide mb-3">🚨 Add Announcement Pop-Up Alerts</h3>
+                    <div class="space-y-3">
+                        <input type="text" id="inputPopupTitle" class="w-full p-2.5 border border-slate-300 bg-white rounded-xl text-xs" placeholder="Popup Header Alert Title">
+                        <input type="text" id="inputPopupImg" class="w-full p-2.5 border border-slate-300 bg-white rounded-xl text-xs" placeholder="Image URL / Direct Photo Link">
+                        <input type="text" id="inputPopupUrl" class="w-full p-2.5 border border-slate-300 bg-white rounded-xl text-xs" placeholder="Target Redirect URL Link">
+                        <button onclick="addPopupAlert()" class="w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl hover:bg-rose-700 text-xs transition">➕ Add Announcement Popup</button>
+                    </div>
+                    <div class="mt-4"><div id="adminPopupList" class="bg-white border border-slate-200 rounded-xl p-2 max-h-32 overflow-y-auto space-y-1"></div></div>
+                </div>
+
+                <!-- Core Customizer Inputs -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Portal Main Heading:</label>
+                        <input type="text" id="inputHeading" class="w-full p-2.5 border rounded-xl text-xs bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Scrolling Marquee Text Update:</label>
+                        <input type="text" id="inputMarquee" class="w-full p-2.5 border rounded-xl text-xs bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Detailed Notice Content:</label>
+                    <textarea id="inputNotice" rows="3" class="w-full p-2.5 border rounded-xl text-xs bg-slate-50"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Website Background HEX Hex Color or Full Wallpaper URL:</label>
+                    <input type="text" id="inputBg" class="w-full p-2.5 border rounded-xl text-xs bg-slate-50">
+                </div>
+                <button onclick="saveSettings()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition text-xs shadow-md">💾 Save General Global Settings</button>
+
+                <!-- Links and Gallery Addition Controllers -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 border p-4 rounded-xl">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase mb-2">🔗 Append General Navigation Links</h3>
+                        <div class="space-y-2">
+                            <input type="text" id="linkTitle" class="w-full p-2 border text-xs rounded-lg" placeholder="Link Text Heading">
+                            <input type="text" id="linkDesc" class="w-full p-2 border text-xs rounded-lg" placeholder="Short Subtext Subtitle">
+                            <input type="text" id="linkUrl" class="w-full p-2 border text-xs rounded-lg" placeholder="Destination URL Link">
+                            <button onclick="addLink()" class="w-full bg-indigo-600 text-white font-bold py-2 rounded-lg text-xs transition">Add Direct Link</button>
+                        </div>
+                        <div id="adminLinksList" class="mt-3 bg-white border p-2 rounded-xl max-h-24 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <div class="bg-slate-50 border p-4 rounded-xl">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase mb-2">📸 Inject Photo Gallery Image</h3>
+                        <div class="flex gap-2">
+                            <input type="text" id="inputImgUrl" class="flex-1 p-2 border text-xs rounded-lg" placeholder="Direct Image JPEG/PNG Link Address">
+                            <button onclick="addPhoto()" class="bg-emerald-600 text-white font-bold px-4 rounded-lg text-xs transition">Upload</button>
+                        </div>
+                        <div id="adminGalleryList" class="grid grid-cols-3 gap-2 bg-white border p-2 rounded-xl h-32 overflow-y-auto mt-3"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- 🔒 Firebase Core Connection Configuration Details 🔒 ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtsXHf2h90xQvjcpjte-lzO89LSZKJMOo",
+            authDomain: "sainik-inter-collage.firebaseapp.com",
+            databaseURL: "https://sainik-inter-collage-default-rtdb.firebaseio.com",
+            projectId: "sainik-inter-collage",
+            storageBucket: "sainik-inter-collage.firebasestorage.app",
+            messagingSenderId: "848432356497",
+            appId: "1:848432356497:web:7a89e08caa29fc4e61b330",
+            measurementId: "G-GPCMQ685GD"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        const adminPassword = "1234";
+        
+        let localLinks = {};
+        let localPhotos = {};
+        let localPopups = [];
+        let currentPopupIndex = 0;
+        let originalNotice = "";
+        let nextPopupTimeout = null;
+        let currentFormStructure = null;
+
+        // --- 🟢 Real-time Synchronizations & Framework Renderers 🟢 ---
+        
+        // 1. Core Structural Content Engine Synchronizer
+        database.ref('siteSettings').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if(data) {
+                originalNotice = data.notice || "";
+                document.getElementById('mainHeading').innerText = data.heading || "My Portal";
+                document.getElementById('inputHeading').value = data.heading || "";
+                document.getElementById('marqueeText').innerText = data.marquee || "Welcome!";
+                document.getElementById('inputMarquee').value = data.marquee || "";
+                document.getElementById('noticeContent').innerText = originalNotice || "No structural bulletins active.";
+                document.getElementById('inputNotice').value = originalNotice || "";
+                const bgElement = document.getElementById('siteBg');
+                const bgVal = data.background || "#f8fafc";
+                document.getElementById('inputBg').value = bgVal;
+                if(bgVal.startsWith('http')) {
+                    bgElement.style.backgroundImage = `url('${bgVal}')`; bgElement.style.backgroundSize = "cover"; bgElement.style.backgroundPosition = "center"; bgElement.style.backgroundAttachment = "fixed";
+                } else { bgElement.style.backgroundImage = 'none'; bgElement.style.backgroundColor = bgVal; }
+            }
+        });
+
+        // 2. Form Scheme Database Listener (Dynamic Form Generation System)
+        database.ref('advancedDynamicForm').on('value', (snapshot) => {
+            const formData = snapshot.val();
+            currentFormStructure = formData;
+            
+            const userFieldsContainer = document.getElementById('userFormFieldsContainer');
+            userFieldsContainer.innerHTML = '';
+            
+            // Sync current links view to make sure dynamic form card injects properly
+            renderLinks(localLinks);
+
+            if(formData && formData.isActive && formData.fields) {
+                document.getElementById('displayFormTitle').innerText = formData.title || 'Dynamic Application Form';
+                
+                formData.fields.forEach((field, index) => {
+                    const fieldDiv = document.createElement('div');
+                    fieldDiv.className = "flex flex-col animate-fade-in";
+                    
+                    const label = document.createElement('label');
+                    label.className = "block text-xs font-bold text-slate-600 uppercase mb-1";
+                    label.innerText = field.name;
+                    fieldDiv.appendChild(label);
+                    
+                    if(field.type === 'message') {
+                        const textarea = document.createElement('textarea');
+                        textarea.rows = 3;
+                        textarea.id = `user_field_${index}`;
+                        textarea.required = true;
+                        textarea.className = "w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none";
+                        fieldDiv.appendChild(textarea);
+                    } else {
+                        const input = document.createElement('input');
+                        input.id = `user_field_${index}`;
+                        input.required = true;
+                        input.className = "w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none";
+                        
+                        if(field.type === 'mobile') {
+                            input.type = 'tel';
+                            input.pattern = '[0-9]{10}';
+                            input.placeholder = 'Enter 10 digit mobile number';
+                        } else if(field.type === 'gmail') {
+                            input.type = 'email';
+                            input.placeholder = 'name@gmail.com';
+                        } else {
+                            input.type = 'text';
+                            input.placeholder = 'Enter details...';
+                        }
+                        fieldDiv.appendChild(input);
+                    }
+                    userFieldsContainer.appendChild(fieldDiv);
+                });
+
+                renderResponsesTableHead(formData.fields);
+            } else {
+                document.getElementById('responsesTableHead').innerHTML = '<th class="p-2">No Active Published Form Found</th>';
+                document.getElementById('responsesTableBody').innerHTML = '<tr><td class="p-3 text-center text-slate-400">Please deploy a new form structure to view logs.</td></tr>';
+            }
+        });
+
+        // 3. Submissions Data Streams Monitor 
+        database.ref('advancedFormResponses').on('value', (snapshot) => {
+            const responses = snapshot.val() || {};
+            renderResponsesTableBody(responses);
+        });
+
+
+        // --- 📋 Dynamic Modal Controllers for User View Form ---
+        window.openFormModal = function() {
+            if(!currentFormStructure) return alert("Error: No active form structure deployment found.");
+            const formModal = document.getElementById('formModalOverlay');
+            formModal.classList.remove('hidden');
+        }
+        window.closeFormModal = function() {
+            document.getElementById('formModalOverlay').classList.add('hidden');
+        }
+
+
+        // --- 🔥 Admin Dynamic Form Structuring Utilities ---
+        function addFieldRow(fieldName = '', fieldType = 'text') {
+            const container = document.getElementById('adminFormFieldsList');
+            const div = document.createElement('div');
+            div.className = "flex gap-2 items-center field-row bg-white p-2 rounded-xl border border-slate-200 shadow-sm";
+            div.innerHTML = `
+                <input type="text" value="${fieldName}" class="flex-1 p-2 border rounded-lg text-xs field-name-input" placeholder="e.g., Student Name or Mobile No" required>
+                <select class="p-2 border rounded-lg text-xs bg-slate-50 font-medium field-type-select">
+                    <option value="text" ${fieldType === 'text' ? 'selected' : ''}>📝 Text Box</option>
+                    <option value="mobile" ${fieldType === 'mobile' ? 'selected' : ''}>📞 Mobile No</option>
+                    <option value="gmail" ${fieldType === 'gmail' ? 'selected' : ''}>📧 Gmail ID</option>
+                    <option value="message" ${fieldType === 'message' ? 'selected' : ''}>💬 Message Box</option>
+                </select>
+                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 font-bold px-1 text-sm">✕</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function saveAdvancedFormStructure() {
+            const title = document.getElementById('formTitleInput').value.trim();
+            if(!title) return alert("Deployment Failed: Form title parameter missing.");
+
+            const rowElements = document.querySelectorAll('.field-row');
+            if(rowElements.length === 0) return alert("Deployment Failed: Build requires at least one configured structural element input.");
+
+            const fieldsArray = [];
+            let isValid = true;
+
+            rowElements.forEach(row => {
+                const nameVal = row.querySelector('.field-name-input').value.trim();
+                const typeVal = row.querySelector('.field-type-select').value;
+                if(!nameVal) isValid = false;
+                fieldsArray.push({ name: nameVal, type: typeVal });
+            });
+
+            if(!isValid) return alert("Validation Failed: Fields identifiers names cannot be left blank.");
+
+            database.ref('advancedDynamicForm').set({
+                title: title,
+                isActive: true,
+                fields: fieldsArray
+            }).then(() => {
+                alert("🚀 Architecture Deployed! Form integrated seamlessly into the Links view.");
+            });
+        }
+
+        function deleteEntireFormSystem() {
+            if(confirm("🚨 CRITICAL WARNING: Are you sure you want to permanently clear the current deployed structure and delete all database entry submission logs associated?")) {
+                database.ref('advancedDynamicForm').remove();
+                database.ref('advancedFormResponses').remove().then(() => {
+                    document.getElementById('formTitleInput').value = '';
+                    document.getElementById('adminFormFieldsList').innerHTML = '';
+                    addFieldRow('', 'text'); 
+                    closeFormModal();
+                    alert("🗑️ Architecture scrubbed successfully from database nodes.");
+                });
+            }
+        }
+
+        function renderResponsesTableHead(fields) {
+            const tr = document.getElementById('responsesTableHead');
+            tr.innerHTML = '';
+            fields.forEach(f => {
+                const th = document.createElement('th');
+                th.className = "p-2 border-r bg-slate-100 text-slate-700 font-bold uppercase truncate max-w-[120px]";
+                th.innerText = f.name;
+                tr.appendChild(th);
+            });
+            const actionTh = document.createElement('th');
+            actionTh.className = "p-2 bg-slate-100 text-center text-slate-700 font-bold w-16";
+            actionTh.innerText = "Action";
+            tr.appendChild(actionTh);
+        }
+
+        function renderResponsesTableBody(responses) {
+            const tbody = document.getElementById('responsesTableBody');
+            tbody.innerHTML = '';
+            
+            const keys = Object.keys(responses);
+            if(keys.length > 0 && currentFormStructure && currentFormStructure.fields) {
+                keys.forEach(key => {
+                    const studentData = responses[key].data || [];
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition border-b";
+                    
+                    currentFormStructure.fields.forEach((field, idx) => {
+                        const td = document.createElement('td');
+                        td.className = "p-2 border-r truncate max-w-[120px] text-slate-800 font-medium";
+                        td.innerText = studentData[idx] || '—';
+                        tr.appendChild(td);
+                    });
+
+                    const actionTd = document.createElement('td');
+                    actionTd.className = "p-2 text-center";
+                    actionTd.innerHTML = `<button onclick="deleteSingleResponse('${key}')" class="bg-rose-50 text-rose-600 font-bold px-2 py-0.5 rounded text-[10px] hover:bg-rose-100 transition">Delete</button>`;
+                    tr.appendChild(actionTd);
+                    
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = `<tr><td class="p-3 text-center text-slate-400">No matching system records discovered.</td></tr>`;
+            }
+        }
+
+        window.deleteSingleResponse = function(key) {
+            if(confirm("Are you sure you want to delete this structural entry log row?")) {
+                database.ref('advancedFormResponses/' + key).remove().then(() => {
+                    alert("🗑️ Log element destroyed.");
+                });
+            }
+        }
+
+        // --- 🟢 Submission Action Processing Node ---
+        function submitUserForm(event) {
+            event.preventDefault();
+            if(!currentFormStructure || !currentFormStructure.fields) return;
+
+            const collectedData = [];
+            currentFormStructure.fields.forEach((field, index) => {
+                const value = document.getElementById(`user_field_${index}`).value.trim();
+                collectedData.push(value);
+            });
+
+            database.ref('advancedFormResponses').push({
+                data: collectedData,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            }).then(() => {
+                alert("✅ Success! Your application data payload has been safely submitted.");
+                document.getElementById('dynamicUserForm').reset();
+                closeFormModal();
+            });
+        }
+
+
+        // --- 🚨 System Infrastructure Modules (Alerts, Links, Layout Grid) ---
+        database.ref('popupAlertsList').on('value', (snapshot) => {
+            const data = snapshot.val() || {};
+            const adminPopupList = document.getElementById('adminPopupList'); adminPopupList.innerHTML = '';
+            localPopups = [];
+            Object.keys(data).forEach((key) => {
+                localPopups.push({ id: key, ...data[key] });
+                const item = document.createElement('div'); item.className = "flex justify-between items-center text-[10px] bg-slate-50 p-1.5 rounded border mb-1";
+                item.innerHTML = `<span class="truncate max-w-[70%] font-semibold">${data[key].title}</span><button onclick="deletePopupAlert('${key}')" class="text-rose-600 font-bold">Remove</button>`;
+                adminPopupList.appendChild(item);
+            });
+            if(localPopups.length > 0) { currentPopupIndex = 0; setupActivePopup(); }
+            else { document.getElementById('popupModal').classList.add('hidden'); clearTimeout(nextPopupTimeout); }
+        });
+
+        function setupActivePopup() {
+            if(localPopups.length === 0) return;
+            if(currentPopupIndex >= localPopups.length) currentPopupIndex = 0;
+            const currentPopup = localPopups[currentPopupIndex];
+            document.getElementById('popupTitle').innerText = currentPopup.title || "Announcement Alert";
+            document.getElementById('popupImg').src = currentPopup.imgUrl;
+            showPopup();
+        }
+        function showPopup() { const popupModal = document.getElementById('popupModal'); popupModal.classList.remove('hidden'); setTimeout(() => { popupModal.firstElementChild.classList.remove('scale-95'); popupModal.firstElementChild.classList.add('scale-100'); }, 50); }
+        function closePopup() { const popupModal = document.getElementById('popupModal'); popupModal.firstElementChild.classList.remove('scale-100'); popupModal.firstElementChild.classList.add('scale-95'); setTimeout(() => { popupModal.classList.add('hidden'); clearTimeout(nextPopupTimeout); if(localPopups.length > 0) { currentPopupIndex = (currentPopupIndex + 1) % localPopups.length; nextPopupTimeout = setTimeout(setupActivePopup, 30000); } }, 200); }
+        function addPopupAlert() { const title = document.getElementById('inputPopupTitle').value.trim(); const img = document.getElementById('inputPopupImg').value.trim(); let url = document.getElementById('inputPopupUrl').value.trim(); if(!img || !title) return alert("Incomplete input profile configs mapping."); if(url && !url.startsWith('http')) url = 'https://' + url; database.ref('popupAlertsList').push({ title: title, imgUrl: img, targetUrl: url }).then(() => { document.getElementById('inputPopupTitle').value = ''; document.getElementById('inputPopupImg').value = ''; document.getElementById('inputPopupUrl').value = ''; alert("🚨 Alert frame appended."); }); }
+        window.deletePopupAlert = function(key) { if(confirm("Execute destruction string?")) database.ref('popupAlertsList/' + key).remove(); }
+
+        database.ref('usefulLinks').on('value', (snapshot) => { localLinks = snapshot.val() || {}; renderLinks(localLinks); });
+        database.ref('gallery').on('value', (snapshot) => { localPhotos = snapshot.val() || {}; renderGallery(localPhotos); });
+
+        function renderLinks(links) {
+            const linksContainer = document.getElementById('linksContainer'); const adminLinksList = document.getElementById('adminLinksList'); linksContainer.innerHTML = ''; adminLinksList.innerHTML = '';
+            
+            // 🆕 IF DYNAMIC FORM IS ACTIVE, AUTOMATICALLY INJECT AS SPECIAL NAVIGATION ACTION CARD
+            if(currentFormStructure && currentFormStructure.isActive && currentFormStructure.fields) {
+                const formLinkCard = document.createElement('div');
+                formLinkCard.onclick = openFormModal;
+                formLinkCard.className = "premium-card block p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border-l-4 border-l-indigo-600 cursor-pointer group animate-pulse hover:animate-none transition duration-300 shadow-sm";
+                formLinkCard.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="font-bold text-indigo-900 group-hover:underline text-sm flex items-center gap-1.5">
+                                <span class="text-base">📝</span> ${currentFormStructure.title || 'Live Application Form'}
+                            </h3>
+                            <p class="text-xs text-indigo-500 mt-0.5 font-medium">Click here to launch & complete submission form online &rarr;</p>
+                        </div>
+                        <span class="bg-indigo-600 text-white text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-lg shadow-sm">Apply Now</span>
+                    </div>
+                `;
+                linksContainer.appendChild(formLinkCard);
+            }
+
+            Object.keys(links).forEach((key) => {
+                const lData = links[key]; const linkCard = document.createElement('a'); linkCard.href = lData.url; linkCard.target = "_blank"; linkCard.className = "premium-card block p-4 bg-white rounded-xl border-l-4 border-l-slate-400 transition group";
+                linkCard.innerHTML = `<div class="flex justify-between items-center"><div><h3 class="font-bold text-slate-900 group-hover:text-indigo-600 group-hover:underline text-sm">${lData.title}</h3><p class="text-xs text-slate-500 mt-0.5">${lData.desc || ''}</p></div><span class="text-indigo-500 font-bold group-hover:translate-x-1 transition text-lg">&rarr;</span></div>`;
+                linksContainer.appendChild(linkCard);
+                
+                const adminLinkItem = document.createElement('div'); adminLinkItem.className = "flex justify-between items-center text-[10px] bg-slate-50 p-1.5 rounded border mb-1";
+                adminLinkItem.innerHTML = `<span class="truncate max-w-[70%] font-semibold">${lData.title}</span><button onclick="deleteLink('${key}')" class="text-rose-600">Delete</button>`;
+                adminLinksList.appendChild(adminLinkItem);
+            });
+        }
+        
+        function renderGallery(images) {
+            const galleryGrid = document.getElementById('galleryGrid'); const adminGalleryList = document.getElementById('adminGalleryList'); galleryGrid.innerHTML = ''; adminGalleryList.innerHTML = '';
+            Object.keys(images).forEach((key) => {
+                const imgUrl = images[key].url; const item = document.createElement('div'); item.className = "premium-card bg-white p-2 rounded-2xl"; item.innerHTML = `<img src="${imgUrl}" class="w-full h-44 object-cover rounded-xl shadow-inner" onerror="this.src='https://placehold.co/400x300?text=Invalid+URL+Path'">`; galleryGrid.appendChild(item);
+                const adminItem = document.createElement('div'); adminItem.className = "relative border p-1 rounded bg-slate-50 group overflow-hidden h-12";
+                adminItem.innerHTML = `<img src="${imgUrl}" class="w-full h-full object-cover rounded"><button onclick="deletePhoto('${key}')" class="absolute inset-0 bg-rose-600/90 text-white font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition text-[10px] rounded">Delete</button>`;
+                adminGalleryList.appendChild(adminItem);
+            });
+        }
+
+        function filterContent() {
+            const query = document.getElementById('searchBar').value.toLowerCase().trim();
+            if(query === "admin") { document.getElementById('searchBar').value = ""; openAdminModal(); filterContent(); return; }
+            const filteredLinks = {}; Object.keys(localLinks).forEach(key => { const link = localLinks[key]; if(link.title.toLowerCase().includes(query) || (link.desc && link.desc.toLowerCase().includes(query))) { filteredLinks[key] = link; } }); renderLinks(filteredLinks);
+            const noticeSection = document.getElementById('noticeSection');
+            if(originalNotice.toLowerCase().includes(query)) { noticeSection.style.display = "block"; if(query !== "") { const regex = new RegExp(`(${query})`, "gi"); document.getElementById('noticeContent').innerHTML = originalNotice.replace(regex, `<mark class="bg-yellow-200 text-slate-900">$1</mark>`); } else { document.getElementById('noticeContent').innerText = originalNotice; } } else { noticeSection.style.display = "none"; }
+            if(query !== "") { const filteredPhotos = {}; Object.keys(localPhotos).forEach(key => { if(localPhotos[key].url.toLowerCase().includes(query)) { filteredPhotos[key] = localPhotos[key]; } }); renderGallery(filteredPhotos); } else { renderGallery(localPhotos); }
+        }
+        
+        document.getElementById('searchBar').addEventListener('input', filterContent);
+        function openAdminModal() { const password = prompt("Provide System Authentication Access Token Password Key:"); if (password === adminPassword) { document.getElementById('userPanel').classList.add('hidden'); document.getElementById('adminPanel').classList.remove('hidden'); } else if (password !== null) { alert("Invalid access credentials authentication failed!"); } }
+        function closeAdminPanel() { document.getElementById('adminPanel').classList.add('hidden'); document.getElementById('userPanel').classList.remove('hidden'); }
+        function saveSettings() { database.ref('siteSettings').set({ heading: document.getElementById('inputHeading').value, marquee: document.getElementById('inputMarquee').value, notice: document.getElementById('inputNotice').value, background: document.getElementById('inputBg').value }).then(() => { alert("✅ Global core layout structural variables written successfully!"); }); }
+        
+        function addLink() {
+            const title = document.getElementById('linkTitle').value.trim(); const desc = document.getElementById('linkDesc').value.trim(); let url = document.getElementById('linkUrl').value.trim();
+            if(!title || !url) return alert("Attributes required labels cannot remain unassigned."); if(!url.startsWith('http')) url = 'https://' + url;
+            database.ref('usefulLinks').push({ title: title, desc: desc, url: url }).then(() => { document.getElementById('linkTitle').value = ''; document.getElementById('linkDesc').value = ''; document.getElementById('linkUrl').value = ''; alert("🔗 Appended navigation link."); });
+        }
+        window.deleteLink = function(key) { if(confirm("Execute deletion logic?")) database.ref('usefulLinks/' + key).remove(); }
+        function addPhoto() { const urlInput = document.getElementById('inputImgUrl'); const urlValue = urlInput.value.trim(); if(urlValue === "") return alert("Image direct string missing."); database.ref('gallery').push({ url: urlValue }).then(() => { urlInput.value = ""; alert("📸 Gallery collection asset cached successfully."); }); }
+        window.deletePhoto = function(key) { if(confirm("Execute node erasure?")) database.ref('gallery/' + key).remove(); }
+
+        window.onload = function() {
+            addFieldRow('', 'text');
+        }
+
+        window.addEventListener('keydown', function(e) { if (e.ctrlKey && e.shiftKey && e.code === 'KeyA') { e.preventDefault(); openAdminModal(); } });
+    </script>
+</body>
+</html>
